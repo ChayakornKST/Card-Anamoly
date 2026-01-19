@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card Anomaly Hunter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+Glitch&amp;family=Courier+Prime:wght@400;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .font-glitch {
+      font-family: 'Rubik Glitch', cursive;
+      letter-spacing: 4px;
+    }
+    
+    .font-mono {
+      font-family: 'Courier Prime', monospace;
+      letter-spacing: 1px;
+    }
+    
+    .font-marker {
+      font-family: 'Permanent Marker', cursive;
+      letter-spacing: 2px;
+    }
+    
+    @keyframes card-flip {
+      0% { transform: perspective(800px) rotateY(0deg) scale(1); }
+      50% { transform: perspective(800px) rotateY(90deg) scale(1.05); }
+      100% { transform: perspective(800px) rotateY(0deg) scale(1); }
+    }
+    
+    @keyframes subtle-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    
+    @keyframes eye-blink {
+      0%, 90%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    
+    @keyframes shadow-move {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(3px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 45px rgba(239, 68, 68, 0.8); }
+    }
+    
+    @keyframes shake-intense {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      10% { transform: translateX(-10px) rotate(-1deg); }
+      20% { transform: translateX(10px) rotate(1deg); }
+      30% { transform: translateX(-10px) rotate(-1deg); }
+      40% { transform: translateX(10px) rotate(1deg); }
+      50% { transform: translateX(-10px) rotate(-1deg); }
+      60% { transform: translateX(10px) rotate(1deg); }
+      70% { transform: translateX(-10px) rotate(-1deg); }
+      80% { transform: translateX(10px) rotate(1deg); }
+      90% { transform: translateX(-10px) rotate(-1deg); }
+    }
+    
+    @keyframes glitch-distort {
+      0% { transform: translate(0); filter: hue-rotate(0deg); }
+      10% { transform: translate(-5px, 5px); filter: hue-rotate(90deg); }
+      20% { transform: translate(5px, -5px); filter: hue-rotate(180deg); }
+      30% { transform: translate(-5px, -5px); filter: hue-rotate(270deg); }
+      40% { transform: translate(5px, 5px); filter: hue-rotate(0deg); }
+      50% { transform: translate(0); filter: hue-rotate(90deg); }
+      60% { transform: translate(-5px, 5px); filter: hue-rotate(180deg); }
+      70% { transform: translate(5px, -5px); filter: hue-rotate(270deg); }
+      80% { transform: translate(-5px, -5px); filter: hue-rotate(0deg); }
+      90% { transform: translate(5px, 5px); filter: hue-rotate(90deg); }
+      100% { transform: translate(0); filter: hue-rotate(0deg); }
+    }
+    
+    @keyframes fade-slide-up {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .card-flip-anim {
+      animation: card-flip 0.7s ease-in-out;
+    }
+    
+    .pulse-danger {
+      animation: pulse-glow 1.5s infinite;
+    }
+    
+    .shake-anim {
+      animation: shake-intense 0.5s ease-in-out;
+    }
+    
+    .glitch-anim {
+      animation: glitch-distort 0.6s ease-in-out;
+    }
+    
+    .fade-in-up {
+      animation: fade-slide-up 0.7s ease-out forwards;
+    }
+    
+    .card-container {
+      perspective: 1200px;
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+    
+    .card-container:hover {
+      transform: translateY(-12px) scale(1.02);
+    }
+    
+    .game-card {
+      background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 50%, #000000 100%);
+      border: 2px solid #2a2a2a;
+      border-radius: 8px;
+      aspect-ratio: 2/3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(0, 0, 0, 0.5);
+    }
+    
+    .game-card::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(139, 0, 0, 0.15) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    
+    .card-container:hover .game-card::before {
+      opacity: 1;
+    }
+    
+    .card-container:hover .game-card {
+      border-color: #4a1a1a;
+      box-shadow: 0 8px 30px rgba(139, 0, 0, 0.4), inset 0 0 40px rgba(139, 0, 0, 0.1);
+    }
+    
+    .vignette-overlay {
+      box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.9);
+    }
+    
+    .hidden {
+      display: none;
+    }
+    
+    .watching-eye {
+      animation: eye-blink 5s infinite;
+    }
+    
+    .shadow-anomaly {
+      animation: shadow-move 3s ease-in-out infinite;
+    }
+    
+    .subtle-pulse-anim {
+      animation: subtle-pulse 4s ease-in-out infinite;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full overflow-auto">
+  <div id="game-wrapper" class="w-full h-full relative" style="background: radial-gradient(ellipse at center, #1a0f0f 0%, #0a0505 100%);"><!-- START SCREEN -->
+   <div id="start-screen" class="w-full h-full flex flex-col items-center justify-center px-6 py-8">
+    <div class="vignette-overlay absolute inset-0 pointer-events-none"></div>
+    <div class="relative z-10 text-center max-w-lg w-full">
+     <div class="mb-6">
+      <h1 id="main-title" class="font-glitch text-5xl mb-3" style="color: #ef4444; text-shadow: 0 0 30px rgba(239, 68, 68, 0.8), 0 0 60px rgba(239, 68, 68, 0.4);">CARD ANOMALY</h1>
+      <p id="main-tagline" class="font-mono text-xl text-red-400/90">Find the different one</p>
+     </div>
+     <div class="bg-black/70 border-2 border-red-950/60 rounded-xl p-6 mb-8 backdrop-blur-sm">
+      <div class="flex items-center justify-center mb-4">
+       <div class="text-4xl watching-eye">
+        👁️
+       </div>
+      </div>
+      <h2 class="font-marker text-red-500 text-lg mb-4 tracking-wider">HOW TO PLAY</h2>
+      <div class="space-y-3 text-left">
+       <p id="instruction-1" class="font-mono text-amber-100/80 text-base leading-relaxed">🎴 คลิกการ์ดที่ผิดปกติ</p>
+       <p class="font-mono text-amber-100/80 text-base leading-relaxed">❤️ หัวใจ 4 ดวง</p>
+       <p class="font-mono text-amber-100/80 text-base leading-relaxed">✅ ถูก = +15 คะแนน</p>
+       <p class="font-mono text-amber-100/80 text-base leading-relaxed">❌ ผิด = -1 หัวใจ</p>
+       <p class="font-mono text-amber-100/80 text-base leading-relaxed">🏆 ผ่าน 3 ด่าน = ชนะ</p>
+      </div>
+     </div><button id="start-btn" class="font-marker text-xl bg-gradient-to-b from-red-700 to-red-900 hover:from-red-600 hover:to-red-800 text-amber-50 px-10 py-4 rounded-lg border-3 border-red-600 shadow-2xl transition-all duration-300 hover:scale-105 tracking-widest w-full max-w-xs"> START GAME </button>
+     <div class="mt-6 font-mono text-xs text-zinc-700">
+      ⚠️ อายุ 13+ เท่านั้น
+     </div>
+    </div>
+   </div><!-- GAME SCREEN -->
+   <div id="game-screen" class="hidden w-full h-full flex flex-col"><!-- HUD Bar -->
+    <div class="bg-black/95 border-b-2 border-red-950/50 px-4 py-3 flex justify-between items-center backdrop-blur-sm">
+     <div class="flex items-center gap-4">
+      <div class="font-marker text-red-500 text-sm tracking-wider">
+       LV <span id="level-display" class="text-amber-400 text-2xl">1</span><span class="text-zinc-600">/3</span>
+      </div>
+      <div class="font-mono text-amber-400 text-lg">
+       SCORE: <span id="score-display" class="text-amber-100 text-xl">0</span>
+      </div>
+     </div>
+     <div id="hearts-display" class="flex gap-1"><!-- Hearts rendered dynamically -->
+     </div>
+    </div><!-- Cards Area -->
+    <div class="flex-1 flex flex-col items-center justify-center p-6 relative overflow-auto">
+     <div class="vignette-overlay absolute inset-0 pointer-events-none"></div><!-- Level Intro -->
+     <div id="level-intro" class="absolute inset-0 flex items-center justify-center z-30 bg-black/80 backdrop-blur-sm hidden">
+      <div class="text-center">
+       <h2 id="level-intro-title" class="font-glitch text-4xl text-red-600 mb-3" style="text-shadow: 0 0 35px rgba(239, 68, 68, 1);">LEVEL 1</h2>
+       <p id="level-intro-subtitle" class="font-mono text-amber-300 text-xl mb-2">4 Cards</p>
+       <p id="level-intro-hint" class="font-mono text-red-400/70 text-sm">มองให้ละเอียด...</p>
+      </div>
+     </div>
+     <div id="cards-grid" class="relative z-10 w-full max-w-2xl"><!-- Cards will be rendered here -->
+     </div>
+    </div>
+   </div><!-- CORRECT SCREEN -->
+   <div id="correct-screen" class="hidden w-full h-full flex flex-col items-center justify-center px-6" style="background: radial-gradient(ellipse at center, #0f1a0f 0%, #050a05 100%);">
+    <div class="vignette-overlay absolute inset-0 pointer-events-none"></div>
+    <div class="relative z-10 text-center fade-in-up">
+     <div class="text-8xl mb-6 animate-bounce">
+      ✓
+     </div>
+     <h2 class="font-glitch text-5xl text-green-500 mb-4" style="text-shadow: 0 0 30px rgba(34, 197, 94, 0.9);">CORRECT!</h2>
+     <p class="font-marker text-amber-100 text-2xl mb-2 tracking-wider">+15 POINTS</p>
+     <p class="font-mono text-green-400/80 text-base mb-8">คุณมองเห็นความผิดปกติ</p><button id="continue-correct-btn" class="font-marker text-lg bg-gradient-to-b from-green-700 to-green-900 hover:from-green-600 hover:to-green-800 text-amber-50 px-10 py-4 rounded-lg border-3 border-green-600 shadow-2xl transition-all duration-300 tracking-widest"> CONTINUE </button>
+    </div>
+   </div><!-- WRONG SCREEN -->
+   <div id="wrong-screen" class="hidden w-full h-full flex flex-col items-center justify-center px-6" style="background: radial-gradient(ellipse at center, #1a0f0f 0%, #0a0505 100%);">
+    <div class="vignette-overlay absolute inset-0 pointer-events-none"></div>
+    <div class="relative z-10 text-center fade-in-up">
+     <div class="text-8xl mb-6 pulse-danger">
+      ✗
+     </div>
+     <h2 class="font-glitch text-5xl text-red-600 mb-4 glitch-anim" style="text-shadow: 0 0 30px rgba(239, 68, 68, 0.9);">WRONG!</h2>
+     <p class="font-marker text-amber-100 text-2xl mb-2 tracking-wider">-1 HEART</p>
+     <p class="font-mono text-red-400/80 text-base mb-8">นั่นไม่ใช่การ์ดที่แตกต่าง<br>
+       มองให้ดีกว่านี้...</p><button id="continue-wrong-btn" class="font-marker text-lg bg-gradient-to-b from-red-700 to-red-900 hover:from-red-600 hover:to-red-800 text-amber-50 px-10 py-4 rounded-lg border-3 border-red-600 shadow-2xl transition-all duration-300 tracking-widest"> TRY AGAIN </button>
+    </div>
+   </div><!-- GAME OVER SCREEN -->
+   <div id="gameover-screen" class="hidden w-full h-full flex flex-col items-center justify-center px-6" style="background: radial-gradient(ellipse at center, #1a0505 0%, #000000 100%);">
+    <div class="vignette-overlay absolute inset-0 pointer-events-none"></div>
+    <div class="relative z-10 text-center">
+     <div class="text-8xl mb-6">
+      💀
+     </div>
+     <h2 class="font-glitch text-6xl text-red-800 mb-4" style="text-shadow: 0 0 40px rgba(153, 27, 27, 1);">GAME OVER</h2>
+     <p class="font-mono text-red-400/70 text-base mb-8 leading-relaxed">คุณไม่สามารถแยกแยะได้<br>
+       ระหว่างความจริงกับภาพลวงตา...</p>
+     <div class="bg-black/70 border-2 border-red-950/60 rounded-xl p-6 mb-8 max-w-xs mx-auto">
+      <p class="font-marker text-red-500 text-sm tracking-wider mb-2">FINAL SCORE</p>
+      <p id="gameover-score" class="font-mono text-amber-100 text-5xl">0</p>
+     </div><button id="retry-gameover-btn" class="font-marker text-lg bg-gradient-to-b from-red-800 to-red-950 hover:from-red-700 hover:to-red-900 text-amber-50 px-10 py-4 rounded-lg border-3 border-red-700 shadow-2xl transition-all duration-300 tracking-widest"> TRY AGAIN </button>
+    </div>
+   </div><!-- VICTORY SCREEN -->
+   <div id="victory-screen" class="hidden w-full h-full flex flex-col items-center justify-center px-6" style="background: radial-gradient(ellipse at center, #1a1a0f 0%, #0a0a05 100%);">
+    <div class="vignette-overlay absolute inset-0 pointer-events-none"></div>
+    <div class="relative z-10 text-center">
+     <div class="text-8xl mb-6">
+      🏆
+     </div>
+     <h2 class="font-glitch text-6xl mb-4" style="color: #fbbf24; text-shadow: 0 0 35px rgba(251, 191, 36, 0.8);">VICTORY</h2>
+     <p class="font-mono text-amber-400/90 text-base mb-8 leading-relaxed">คุณผ่านการทดสอบ<br>
+       แต่ความจริงยังรออยู่...</p>
+     <div class="bg-black/70 border-2 border-amber-800/60 rounded-xl p-6 mb-8 max-w-xs mx-auto">
+      <p class="font-marker text-amber-500 text-sm tracking-wider mb-2">TOTAL SCORE</p>
+      <p id="victory-score" class="font-mono text-amber-100 text-5xl mb-3">0</p>
+      <p class="font-mono text-amber-400/70 text-sm">LEVELS: 3/3 ✓</p>
+     </div><button id="retry-victory-btn" class="font-marker text-lg bg-gradient-to-b from-amber-700 to-amber-900 hover:from-amber-600 hover:to-amber-800 text-zinc-900 px-10 py-4 rounded-lg border-3 border-amber-600 shadow-2xl transition-all duration-300 tracking-widest font-bold"> PLAY AGAIN </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: 'CARD ANOMALY',
+      game_tagline: 'Find the different one',
+      how_to_play: '🎴 คลิกการ์ดที่ผิดปกติ',
+      start_button_text: 'START GAME',
+      continue_text: 'CONTINUE',
+      retry_text: 'TRY AGAIN'
+    };
+
+    let config = { ...defaultConfig };
+    
+    let gameState = {
+      level: 1,
+      score: 0,
+      hearts: 4,
+      isProcessing: false,
+      currentAnomalyIndex: -1
+    };
+
+    let gameRecords = [];
+
+    // Enhanced card patterns with psychological horror elements
+    const cardPatterns = {
+      1: {
+        cardCount: 4,
+        title: 'The Watcher',
+        hint: 'หนึ่งในนั้น...กำลังมองคุณอยู่',
+        normal: generatePortraitNormal,
+        anomaly: generatePortraitAnomaly
+      },
+      2: {
+        cardCount: 6,
+        title: 'Shadow Play',
+        hint: 'เงามีชีวิต...แต่ไม่ใช่ทุกตัว',
+        normal: generateShadowNormal,
+        anomaly: generateShadowAnomaly
+      },
+      3: {
+        cardCount: 9,
+        title: 'Mirror Truth',
+        hint: 'สิ่งที่สะท้อน...อาจไม่ใช่สิ่งที่เป็น',
+        normal: generateMirrorNormal,
+        anomaly: generateMirrorAnomaly
+      }
+    };
+
+    // LEVEL 1: Portrait with watching eye (psychological horror - being watched)
+    function generatePortraitNormal() {
+      return `
+        <svg class="w-full h-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="vignette" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style="stop-color:#1a1a1a;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#000000;stop-opacity:1" />
+            </radialGradient>
+          </defs>
+          <rect width="200" height="300" fill="url(#vignette)"/>
+          
+          <!-- Frame -->
+          <rect x="40" y="70" width="120" height="160" fill="none" stroke="#3a2a2a" stroke-width="4"/>
+          <rect x="45" y="75" width="110" height="150" fill="#0a0a0a"/>
+          
+          <!-- Portrait silhouette -->
+          <ellipse cx="100" cy="130" rx="25" ry="32" fill="#1a1a1a"/>
+          <rect x="75" y="155" width="50" height="45" fill="#1a1a1a"/>
+          
+          <!-- Eyes (closed/neutral) -->
+          <ellipse cx="90" cy="125" rx="4" ry="3" fill="#2a2a2a"/>
+          <ellipse cx="110" cy="125" rx="4" ry="3" fill="#2a2a2a"/>
+          
+          <!-- Subtle facial features -->
+          <line x1="100" y1="130" x2="100" y2="140" stroke="#2a2a2a" stroke-width="1"/>
+          <path d="M 95 145 Q 100 148 105 145" stroke="#2a2a2a" stroke-width="1" fill="none"/>
+          
+          <!-- Dust particles -->
+          <circle cx="60" cy="90" r="1" fill="#3a3a3a" opacity="0.3"/>
+          <circle cx="140" cy="110" r="1" fill="#3a3a3a" opacity="0.3"/>
+          <circle cx="70" cy="200" r="1" fill="#3a3a3a" opacity="0.3"/>
+        </svg>
+      `;
+    }
+
+    function generatePortraitAnomaly() {
+      return `
+        <svg class="w-full h-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="vignette-a" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style="stop-color:#1a1a1a;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#000000;stop-opacity:1" />
+            </radialGradient>
+          </defs>
+          <rect width="200" height="300" fill="url(#vignette-a)"/>
+          
+          <!-- Frame -->
+          <rect x="40" y="70" width="120" height="160" fill="none" stroke="#3a2a2a" stroke-width="4"/>
+          <rect x="45" y="75" width="110" height="150" fill="#0a0a0a"/>
+          
+          <!-- Portrait silhouette -->
+          <ellipse cx="100" cy="130" rx="25" ry="32" fill="#1a1a1a"/>
+          <rect x="75" y="155" width="50" height="45" fill="#1a1a1a"/>
+          
+          <!-- ANOMALY: One eye is open and watching with red glow -->
+          <ellipse cx="90" cy="125" rx="4" ry="3" fill="#2a2a2a"/>
+          <ellipse cx="110" cy="125" rx="5" ry="6" fill="#0a0a0a"/>
+          <circle cx="110" cy="125" r="2.5" fill="#4a1a1a">
+            <animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="110" cy="124" r="1" fill="#8a3a3a">
+            <animate attributeName="opacity" values="0.8;1;0.8" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          
+          <!-- Subtle facial features -->
+          <line x1="100" y1="130" x2="100" y2="140" stroke="#2a2a2a" stroke-width="1"/>
+          <path d="M 95 145 Q 100 148 105 145" stroke="#2a2a2a" stroke-width="1" fill="none"/>
+          
+          <!-- Dust particles -->
+          <circle cx="60" cy="90" r="1" fill="#3a3a3a" opacity="0.3"/>
+          <circle cx="140" cy="110" r="1" fill="#3a3a3a" opacity="0.3"/>
+          <circle cx="70" cy="200" r="1" fill="#3a3a3a" opacity="0.3"/>
+        </svg>
+      `;
+    }
+
+    // LEVEL 2: Figure with shadow (horror - shadow doesn't match)
+    function generateShadowNormal() {
+      return `
+        <svg class="w-full h-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="ground" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#0a0a0a;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#1a1a1a;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <rect width="200" height="300" fill="#050505"/>
+          
+          <!-- Ground -->
+          <rect x="0" y="200" width="200" height="100" fill="url(#ground)"/>
+          
+          <!-- Light source indicator (subtle) -->
+          <circle cx="50" cy="50" r="3" fill="#3a3a2a" opacity="0.3"/>
+          
+          <!-- Figure (standing) -->
+          <ellipse cx="100" cy="140" rx="18" ry="22" fill="#2a2a2a"/>
+          <rect x="82" y="158" width="36" height="42" fill="#2a2a2a"/>
+          
+          <!-- Shadow (matching the standing pose) -->
+          <ellipse cx="140" cy="245" rx="30" ry="12" fill="#000000" opacity="0.6"/>
+          <rect x="125" y="235" width="30" height="15" fill="#000000" opacity="0.5"/>
+          
+          <!-- Texture noise -->
+          <circle cx="60" cy="100" r="1" fill="#1a1a1a" opacity="0.2"/>
+          <circle cx="150" cy="180" r="1" fill="#1a1a1a" opacity="0.2"/>
+        </svg>
+      `;
+    }
+
+    function generateShadowAnomaly() {
+      return `
+        <svg class="w-full h-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="ground-a" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#0a0a0a;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#1a1a1a;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <rect width="200" height="300" fill="#050505"/>
+          
+          <!-- Ground -->
+          <rect x="0" y="200" width="200" height="100" fill="url(#ground-a)"/>
+          
+          <!-- Light source indicator (subtle) -->
+          <circle cx="50" cy="50" r="3" fill="#3a3a2a" opacity="0.3"/>
+          
+          <!-- Figure (standing) -->
+          <ellipse cx="100" cy="140" rx="18" ry="22" fill="#2a2a2a"/>
+          <rect x="82" y="158" width="36" height="42" fill="#2a2a2a"/>
+          
+          <!-- ANOMALY: Shadow shows figure with raised arm (threatening gesture) -->
+          <ellipse cx="140" cy="245" rx="30" ry="12" fill="#000000" opacity="0.6"/>
+          <rect x="125" y="235" width="30" height="15" fill="#000000" opacity="0.5"/>
+          <!-- Raised arm shadow -->
+          <rect x="152" y="225" width="15" height="4" fill="#000000" opacity="0.5" transform="rotate(-35 152 225)"/>
+          <circle cx="165" cy="218" r="4" fill="#000000" opacity="0.4"/>
+          
+          <!-- Texture noise -->
+          <circle cx="60" cy="100" r="1" fill="#1a1a1a" opacity="0.2"/>
+          <circle cx="150" cy="180" r="1" fill="#1a1a1a" opacity="0.2"/>
+        </svg>
+      `;
+    }
+
+    // LEVEL 3: Mirror reflection (horror - reflection doesn't match)
+    function generateMirrorNormal() {
+      return `
+        <svg class="w-full h-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet">
+          <rect width="200" height="300" fill="#0a0a0a"/>
+          
+          <!-- Mirror frame -->
+          <rect x="50" y="80" width="100" height="140" fill="#1a1a1a" stroke="#3a3a3a" stroke-width="3"/>
+          
+          <!-- Mirror surface -->
+          <rect x="58" y="88" width="84" height="124" fill="#050505" opacity="0.9"/>
+          
+          <!-- Reflection: Simple figure facing forward -->
+          <ellipse cx="100" cy="135" rx="15" ry="18" fill="#1a1615" opacity="0.7"/>
+          <rect x="85" y="150" width="30" height="35" fill="#1a1615" opacity="0.7"/>
+          
+          <!-- Face details in reflection -->
+          <circle cx="95" cy="132" r="2" fill="#2a2525" opacity="0.5"/>
+          <circle cx="105" cy="132" r="2" fill="#2a2525" opacity="0.5"/>
+          <line x1="100" y1="137" x2="100" y2="142" stroke="#2a2525" stroke-width="0.5" opacity="0.5"/>
+          
+          <!-- Mirror glare -->
+          <path d="M 60 90 L 70 100 L 65 105 L 55 95 Z" fill="#2a2a2a" opacity="0.3"/>
+          
+          <!-- Room details -->
+          <rect x="20" y="220" width="160" height="5" fill="#1a1a1a" opacity="0.5"/>
+        </svg>
+      `;
+    }
+
+    function generateMirrorAnomaly() {
+      return `
+        <svg class="w-full h-full" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet">
+          <rect width="200" height="300" fill="#0a0a0a"/>
+          
+          <!-- Mirror frame -->
+          <rect x="50" y="80" width="100" height="140" fill="#1a1a1a" stroke="#3a3a3a" stroke-width="3"/>
+          
+          <!-- Mirror surface -->
+          <rect x="58" y="88" width="84" height="124" fill="#050505" opacity="0.9"/>
+          
+          <!-- ANOMALY: Reflection shows figure from behind (impossible reflection) -->
+          <ellipse cx="100" cy="135" rx="15" ry="18" fill="#1a1615" opacity="0.7"/>
+          <rect x="85" y="150" width="30" height="35" fill="#1a1615" opacity="0.7"/>
+          
+          <!-- Back of head (no face visible - wrong reflection) -->
+          <ellipse cx="100" cy="135" rx="12" ry="15" fill="#0f0f0f" opacity="0.6"/>
+          <!-- Subtle neck line -->
+          <line x1="100" y1="148" x2="100" y2="153" stroke="#0a0a0a" stroke-width="1" opacity="0.4"/>
+          
+          <!-- Mirror glare -->
+          <path d="M 60 90 L 70 100 L 65 105 L 55 95 Z" fill="#2a2a2a" opacity="0.3"/>
+          
+          <!-- Room details -->
+          <rect x="20" y="220" width="160" height="5" fill="#1a1a1a" opacity="0.5"/>
+        </svg>
+      `;
+    }
+
+    // Initialize game
+    function initGame() {
+      gameState = {
+        level: 1,
+        score: 0,
+        hearts: 4,
+        isProcessing: false,
+        currentAnomalyIndex: -1
+      };
+      
+      updateHUD();
+      startLevel(1);
+    }
+
+    function updateHUD() {
+      document.getElementById('level-display').textContent = gameState.level;
+      document.getElementById('score-display').textContent = gameState.score;
+      
+      const heartsDisplay = document.getElementById('hearts-display');
+      heartsDisplay.innerHTML = '';
+      
+      for (let i = 0; i < 4; i++) {
+        const heart = document.createElement('div');
+        heart.className = 'text-2xl transition-all duration-300';
+        heart.textContent = i < gameState.hearts ? '❤️' : '🖤';
+        heartsDisplay.appendChild(heart);
+      }
+    }
+
+    function startLevel(levelNum) {
+      const pattern = cardPatterns[levelNum];
+      const levelIntro = document.getElementById('level-intro');
+      
+      document.getElementById('level-intro-title').textContent = `LEVEL ${levelNum}`;
+      document.getElementById('level-intro-subtitle').textContent = `${pattern.cardCount} Cards - ${pattern.title}`;
+      document.getElementById('level-intro-hint').textContent = pattern.hint;
+      
+      levelIntro.classList.remove('hidden');
+      
+      setTimeout(() => {
+        levelIntro.classList.add('hidden');
+        renderCards(levelNum);
+      }, 3000);
+    }
+
+    function renderCards(levelNum) {
+      const pattern = cardPatterns[levelNum];
+      const cardsGrid = document.getElementById('cards-grid');
+      
+      let gridCols = 'grid-cols-2';
+      if (pattern.cardCount === 6) gridCols = 'grid-cols-3';
+      if (pattern.cardCount === 9) gridCols = 'grid-cols-3';
+      
+      const anomalyIndex = Math.floor(Math.random() * pattern.cardCount);
+      gameState.currentAnomalyIndex = anomalyIndex;
+      
+      let cardsHTML = `<div class="grid ${gridCols} gap-4 w-full">`;
+      
+      for (let i = 0; i < pattern.cardCount; i++) {
+        const isAnomaly = i === anomalyIndex;
+        const cardContent = isAnomaly ? pattern.anomaly() : pattern.normal();
+        
+        cardsHTML += `
+          <div class="card-container" data-card-index="${i}">
+            <div class="game-card">
+              ${cardContent}
+            </div>
+          </div>
+        `;
+      }
+      
+      cardsHTML += '</div>';
+      cardsGrid.innerHTML = cardsHTML;
+      
+      document.querySelectorAll('.card-container').forEach(card => {
+        card.addEventListener('click', (e) => handleCardClick(e, card));
+      });
+    }
+
+    function handleCardClick(e, card) {
+      if (gameState.isProcessing) return;
+      
+      gameState.isProcessing = true;
+      
+      const cardIndex = parseInt(card.dataset.cardIndex);
+      const isCorrect = cardIndex === gameState.currentAnomalyIndex;
+      
+      card.querySelector('.game-card').classList.add('card-flip-anim');
+      
+      setTimeout(() => {
+        if (isCorrect) {
+          handleCorrectAnswer();
+        } else {
+          handleWrongAnswer();
+        }
+      }, 700);
+    }
+
+    async function handleCorrectAnswer() {
+      gameState.score += 15;
+      updateHUD();
+      
+      showScreen('correct-screen');
+      
+      const btn = document.getElementById('continue-correct-btn');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+      
+      await saveGameRecord('in_progress');
+      
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+
+    async function handleWrongAnswer() {
+      gameState.hearts--;
+      updateHUD();
+      
+      const heartsDisplay = document.getElementById('hearts-display');
+      heartsDisplay.classList.add('shake-anim');
+      setTimeout(() => heartsDisplay.classList.remove('shake-anim'), 500);
+      
+      if (gameState.hearts <= 0) {
+        showScreen('gameover-screen');
+        document.getElementById('gameover-score').textContent = gameState.score;
+        
+        const btn = document.getElementById('retry-gameover-btn');
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'กำลังบันทึก...';
+        
+        await saveGameRecord('game_over');
+        
+        btn.disabled = false;
+        btn.textContent = originalText;
+      } else {
+        showScreen('wrong-screen');
+      }
+    }
+
+    function continueGame() {
+      gameState.level++;
+      
+      if (gameState.level > 3) {
+        showScreen('victory-screen');
+        document.getElementById('victory-score').textContent = gameState.score;
+        saveGameRecord('victory');
+        return;
+      }
+      
+      updateHUD();
+      showScreen('game-screen');
+      startLevel(gameState.level);
+      gameState.isProcessing = false;
+    }
+
+    function showScreen(screenId) {
+      const screens = ['start-screen', 'game-screen', 'correct-screen', 'wrong-screen', 'gameover-screen', 'victory-screen'];
+      screens.forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    async function saveGameRecord(status) {
+      if (!window.dataSdk) return;
+      
+      const record = {
+        game_id: `game_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        level: gameState.level,
+        score: gameState.score,
+        hearts: gameState.hearts,
+        cards_count: cardPatterns[gameState.level]?.cardCount || 0,
+        status: status,
+        timestamp: new Date().toISOString()
+      };
+      
+      const result = await window.dataSdk.create(record);
+      
+      if (!result.isOk) {
+        console.error('Failed to save game record');
+      }
+    }
+
+    const dataHandler = {
+      onDataChanged(data) {
+        gameRecords = data;
+      }
+    };
+
+    async function onConfigChange(newConfig) {
+      config = { ...defaultConfig, ...newConfig };
+      
+      document.getElementById('main-title').textContent = config.game_title || defaultConfig.game_title;
+      document.getElementById('main-tagline').textContent = config.game_tagline || defaultConfig.game_tagline;
+      document.getElementById('instruction-1').textContent = config.how_to_play || defaultConfig.how_to_play;
+      document.getElementById('start-btn').textContent = config.start_button_text || defaultConfig.start_button_text;
+      document.getElementById('continue-correct-btn').textContent = config.continue_text || defaultConfig.continue_text;
+      document.getElementById('continue-wrong-btn').textContent = config.continue_text || defaultConfig.continue_text;
+      document.getElementById('retry-gameover-btn').textContent = config.retry_text || defaultConfig.retry_text;
+      document.getElementById('retry-victory-btn').textContent = config.retry_text || defaultConfig.retry_text;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['game_title', config.game_title || defaultConfig.game_title],
+        ['game_tagline', config.game_tagline || defaultConfig.game_tagline],
+        ['how_to_play', config.how_to_play || defaultConfig.how_to_play],
+        ['start_button_text', config.start_button_text || defaultConfig.start_button_text],
+        ['continue_text', config.continue_text || defaultConfig.continue_text],
+        ['retry_text', config.retry_text || defaultConfig.retry_text]
+      ]);
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+      showScreen('game-screen');
+      initGame();
+    });
+
+    document.getElementById('continue-correct-btn').addEventListener('click', continueGame);
+    
+    document.getElementById('continue-wrong-btn').addEventListener('click', () => {
+      showScreen('game-screen');
+      renderCards(gameState.level);
+      gameState.isProcessing = false;
+    });
+
+    document.getElementById('retry-gameover-btn').addEventListener('click', () => {
+      showScreen('start-screen');
+    });
+
+    document.getElementById('retry-victory-btn').addEventListener('click', () => {
+      showScreen('start-screen');
+    });
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+
+    if (window.dataSdk) {
+      window.dataSdk.init(dataHandler);
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c069ff7b71245b1',t:'MTc2ODgyODc4Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
